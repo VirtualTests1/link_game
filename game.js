@@ -61,6 +61,14 @@ var Game={
 		_this.sceneCur=undefined;
 		var imgs={};
 		var rectCanvas;
+		
+		// 双击检测相关
+		var lastClickTime=0;
+		var lastClickedSpr=null;
+		var doubleClickThreshold=300; // 毫秒
+		
+		// 键盘事件回调
+		_this.onKeyDown=function(e){};
 
 		var clearCanvas=function(){
 			_this.ctx.clearRect(0,0,canvas.width, canvas.height);
@@ -73,13 +81,49 @@ var Game={
 			y-=rectCanvas.top;
 			//console.log("x: "+x+" y: ",y);
 			var sprLst=_this.sceneCur.sprites;
+			var clickedSpr=null;
+			
 			for(let i=0;i<sprLst.length;i++){
 				var spr=sprLst[i]
 				if(x>spr.xCur && x<spr.xCur+spr.wCur && y>spr.yCur && y<spr.yCur+spr.hCur){
-					spr.onClck();
+					clickedSpr=spr;
 				}
 			}
+			
+			// 检测双击
+			var currentTime=Date.now();
+			var isDoubleClick=false;
+			
+			if(clickedSpr!==null && clickedSpr===lastClickedSpr){
+				if(currentTime - lastClickTime < doubleClickThreshold){
+					isDoubleClick=true;
+					// 触发双击事件
+					if(clickedSpr.onDblClck){
+						clickedSpr.onDblClck();
+					}
+					// 重置双击检测
+					lastClickTime=0;
+					lastClickedSpr=null;
+				}else{
+					// 不是双击，触发单击
+					clickedSpr.onClck();
+					lastClickTime=currentTime;
+					lastClickedSpr=clickedSpr;
+				}
+			}else{
+				// 点击了不同的精灵，或者第一次点击
+				if(clickedSpr!==null){
+					clickedSpr.onClck();
+				}
+				lastClickTime=currentTime;
+				lastClickedSpr=clickedSpr;
+			}
 		}
+		
+		// 键盘事件处理
+		var keyDownProc=function(e){
+			_this.onKeyDown(e);
+		};
 
 		_this.tick=function(){
 			//Regularly refresh the game
@@ -108,6 +152,7 @@ var Game={
 		_this.ctx=canvas.getContext("2d");
 		rectCanvas = canvas.getBoundingClientRect();
 		document.addEventListener('mouseup', mClkProc);
+		document.addEventListener('keydown', keyDownProc);
 		return _this;
 	}
 };

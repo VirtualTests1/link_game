@@ -13,7 +13,15 @@ var ready =function(){
 
 var start =function(){
 	console.log("DOMContentLoaded complete finish");
-	game.init();
+	// 加载保存的设置
+	var settings=game.loadSettings();
+	// 应用保存的主题
+	if(settings && settings.theme){
+		game.setTheme(settings.theme);
+	}
+	// 显示开始菜单
+	game.showStartScreen();
+	// 开始游戏主循环
 	setTimeout(game.tick, 100);
 }
 

@@ -213,6 +213,9 @@ var GameMy={
 		_this.musicEnabled=true;
 		_this.audioContext=null;
 		
+		// 主题设置
+		_this.currentTheme='default';
+		
 		// 初始化音频上下文
 		_this.initAudio=function(){
 			try{
@@ -975,7 +978,7 @@ var GameMy={
 			
 			_this.rowCnt=levelData.rows;
 			_this.colCnt=levelData.cols;
-			_this.atlasRC_cnt=20; // 使用全部图案
+			_this.atlasRC_cnt=5; // 使用5x5=25个图案
 			
 			// 重置游戏数据
 			_this.score=0;
@@ -994,37 +997,31 @@ var GameMy={
 				_this.initAudio();
 			}
 			
-			// 使用自定义棋盘数据
-			_this.gameBoard=[];
-			_this.sprBoard=[];
+			// 重置游戏棋盘
+			_this.resetGameBoard();
 			
+			// 使用自定义图案数据
 			for(var r=0; r<_this.rowCnt; r++){
-				_this.gameBoard[r]=[];
-				_this.sprBoard[r]=[];
 				for(var c=0; c<_this.colCnt; c++){
 					var pattern=levelData.board[r][c];
-					_this.gameBoard[r][c]=pattern;
+					if(pattern === null || pattern === undefined){
+						pattern=0;
+					}
 					
-					var sprite=_this.boardScene.addNewSprite('boardItem');
-					sprite.type='boardItem';
-					sprite.r=r;
-					sprite.c=c;
-					sprite.pattern=pattern;
+					// 将自定义图案映射到图集
+					// pattern 0-19 映射到 5x5 图集
+					var atlasRInd=Math.floor(pattern / 5);
+					var atlasCInd=pattern % 5;
+					var atlasMrk=pattern;
 					
-					// 计算精灵在棋盘上的位置
-					var marginX=(_this.SCREEN_W - _this.colCnt * _this.cellW) / 2;
-					var marginY=(_this.SCREEN_H - _this.rowCnt * _this.cellH) / 2;
-					
-					sprite.pos.x=marginX + c * _this.cellW;
-					sprite.pos.y=marginY + r * _this.cellH;
-					sprite.size.w=_this.cellW;
-					sprite.size.h=_this.cellH;
-					
-					_this.sprBoard[r][c]=sprite;
+					setMrk4Spr(atlasMrk, r, c, atlasRInd, atlasCInd);
 				}
 			}
 			
 			_this.gameState='playing';
+			
+			// 开始计时
+			_this.startTimer();
 			
 			// 更新UI
 			_this.updateUI();
@@ -1095,13 +1092,10 @@ var GameMy={
 			_this.sprBoxM=[];
 			_this.sprLstClcked=[];
 			
-			// 重新初始化场景
-			if(_this.sceneCur){
-				_this.sceneCur.sprites=[];
-			}
-			
+			// 创建新场景并设置为当前场景
 			var scene1=Scene.createNew();
 			_this.pushScene(scene1);
+			_this.sceneCur=scene1;
 			
 			var sprBck=SprBck.createNew(_this, "other");
 			scene1.pushSprite(sprBck);

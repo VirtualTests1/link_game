@@ -75,6 +75,9 @@ var Game={
 		};
 
 		var mClkProc=function(e){
+			if(!_this.sceneCur){
+				return;
+			}
 			var x = e.pageX;
 			var y = e.pageY;
 			x-=rectCanvas.left;
@@ -128,7 +131,9 @@ var Game={
 		_this.tick=function(){
 			//Regularly refresh the game
 			clearCanvas();
-			_this.sceneCur.tick();
+			if(_this.sceneCur){
+				_this.sceneCur.tick();
+			}
 			setTimeout(_this.tick, 1000/60);
 		};
 	

@@ -1,15 +1,856 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>BasicExample</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>连连看游戏</title>
 <script src="game.js"></script>
 <script src="gamemy.js"></script>
 <script src="main.js"></script>
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", "Heiti SC", "WenQuanYi Micro Hei", sans-serif;
+        font-size: 14px;
+    }
+
+    #gameArea {
+        position: relative;
+        width: 100vmin;
+        height: 100vmin;
+        max-width: 800px;
+        max-height: 800px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    #myCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #uiLayer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ui-element {
+        pointer-events: auto;
+    }
+
+    .btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 28px;
+        font-size: 14px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        text-transform: uppercase;
+        font-weight: bold;
+        letter-spacing: 1px;
+        flex-shrink: 0;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+
+    .btn:active {
+        transform: translateY(0);
+    }
+
+    .btn-secondary {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+    }
+
+    .btn-secondary:hover {
+        box-shadow: 0 6px 20px rgba(240, 147, 251, 0.6);
+    }
+
+    .screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.95);
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+        padding: 20px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .screen.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .title {
+        font-size: 36px;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 10px;
+        margin-top: 10px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        flex-shrink: 0;
+    }
+
+    .subtitle {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 15px;
+        flex-shrink: 0;
+    }
+
+    .btn-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex-shrink: 0;
+        width: 100%;
+        max-width: 280px;
+        align-items: center;
+    }
+
+    .btn-group .btn {
+        width: 100%;
+        max-width: 280px;
+    }
+
+    .game-info {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: auto;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .info-item {
+        background: rgba(255, 255, 255, 0.9);
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-weight: bold;
+        color: #333;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        font-size: 12px;
+        flex-shrink: 0;
+    }
+
+    .game-controls {
+        position: absolute;
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        pointer-events: auto;
+    }
+
+    .control-btn {
+        background: rgba(255, 255, 255, 0.9);
+        color: #333;
+        border: none;
+        padding: 8px 16px;
+        font-size: 12px;
+        border-radius: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .control-btn:hover {
+        background: #667eea;
+        color: white;
+    }
+
+    .result-title {
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        margin-top: 20px;
+        flex-shrink: 0;
+    }
+
+    .result-win {
+        color: #4CAF50;
+    }
+
+    .result-lose {
+        color: #f44336;
+    }
+
+    .result-stats {
+        background: #f5f5f5;
+        padding: 15px 25px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: center;
+        flex-shrink: 0;
+    }
+
+    .stat-item {
+        margin: 8px 0;
+        font-size: 14px;
+        color: #666;
+    }
+
+    .stat-value {
+        font-weight: bold;
+        color: #333;
+        font-size: 18px;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    .level-btn {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        border: 3px solid #ddd;
+        background: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 16px;
+        color: #666;
+        flex-shrink: 0;
+    }
+
+    .level-btn:hover:not(.locked) {
+        transform: scale(1.1);
+        border-color: #667eea;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .level-btn.locked {
+        background: #f0f0f0;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .level-btn.completed {
+        border-color: #4CAF50;
+        background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+        color: #2E7D32;
+    }
+
+    .level-btn .stars {
+        position: absolute;
+        bottom: 3px;
+        font-size: 8px;
+    }
+
+    .level-btn .star {
+        color: #ddd;
+        margin: 0 1px;
+    }
+
+    .level-btn .star.earned {
+        color: #FFD700;
+    }
+
+    .level-btn .lock-icon {
+        font-size: 20px;
+    }
+
+    .theme-default {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .theme-blue {
+        background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+    }
+
+    .theme-green {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+
+    .theme-orange {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .theme-dark {
+        background: linear-gradient(135deg, #232526 0%, #414345 100%);
+    }
+
+    .settings-section {
+        background: #f5f5f5;
+        padding: 12px 16px;
+        border-radius: 10px;
+        margin: 8px 0;
+        width: 100%;
+        max-width: 360px;
+        flex-shrink: 0;
+    }
+
+    .settings-title {
+        font-size: 14px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .theme-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .theme-option {
+        width: 100%;
+        aspect-ratio: 1;
+        min-height: 60px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 3px solid transparent;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: white;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        flex-shrink: 0;
+    }
+
+    .theme-option:hover {
+        transform: scale(1.05);
+    }
+
+    .theme-option.selected {
+        border-color: #333;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .setting-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .setting-row:last-child {
+        border-bottom: none;
+    }
+
+    .setting-label {
+        font-size: 14px;
+        color: #333;
+    }
+
+    .toggle-switch {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        background: #ccc;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+        flex-shrink: 0;
+    }
+
+    .toggle-switch.active {
+        background: #667eea;
+    }
+
+    .toggle-switch::after {
+        content: '';
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border-radius: 50%;
+        top: 2px;
+        left: 2px;
+        transition: transform 0.3s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .toggle-switch.active::after {
+        transform: translateX(20px);
+    }
+
+    #levelGrid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        max-width: 350px;
+        margin: 15px 0;
+        width: 100%;
+        flex-shrink: 0;
+    }
+
+    #patternSelector {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 8px;
+    }
+
+    #patternSelector > div {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    #editorBoard {
+        display: grid;
+        gap: 3px;
+        justify-content: center;
+        margin: 10px auto;
+        padding: 8px;
+        background: rgba(255,255,255,0.5);
+        border-radius: 8px;
+        flex-shrink: 0;
+    }
+
+    #editorBoard > div {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        cursor: pointer;
+        border: 2px solid #e0e0e0;
+        flex-shrink: 0;
+    }
+
+    #editorStatus {
+        color: #666;
+        margin: 8px 0;
+        font-size: 12px;
+        text-align: center;
+        flex-shrink: 0;
+    }
+
+    #helpScreen > div {
+        text-align: left;
+        max-width: 360px;
+        margin-bottom: 20px;
+        padding: 0 10px;
+        flex-shrink: 0;
+        overflow-y: auto;
+    }
+
+    #helpScreen p {
+        margin: 6px 0;
+        color: #666;
+        line-height: 1.5;
+        font-size: 13px;
+    }
+
+    #helpScreen strong {
+        color: #333;
+    }
+
+    #levelEditorScreen input[type="number"],
+    #levelEditorScreen input[type="text"] {
+        padding: 6px 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    #levelEditorScreen input[type="number"] {
+        width: 50px;
+        text-align: center;
+    }
+
+    #levelEditorScreen input[type="text"] {
+        flex: 1;
+        min-width: 120px;
+    }
+
+    @media (max-height: 600px) {
+        .screen {
+            padding: 10px;
+        }
+
+        .title {
+            font-size: 24px;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            gap: 8px;
+        }
+
+        .settings-section {
+            padding: 8px 12px;
+            margin: 6px 0;
+        }
+
+        .result-stats {
+            padding: 10px 15px;
+            margin-bottom: 12px;
+        }
+
+        .stat-item {
+            margin: 5px 0;
+            font-size: 12px;
+        }
+
+        .stat-value {
+            font-size: 16px;
+        }
+
+        .level-btn {
+            width: 45px;
+            height: 45px;
+            font-size: 14px;
+        }
+
+        #levelGrid {
+            gap: 8px;
+        }
+
+        .info-item {
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+
+        .control-btn {
+            padding: 6px 12px;
+            font-size: 11px;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .title {
+            font-size: 28px;
+        }
+
+        .theme-option {
+            min-height: 50px;
+            font-size: 10px;
+        }
+
+        .theme-grid {
+            gap: 6px;
+        }
+
+        .level-btn {
+            width: 48px;
+            height: 48px;
+        }
+
+        #levelGrid {
+            gap: 8px;
+        }
+
+        .info-item {
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+
+        .game-info {
+            gap: 3px;
+        }
+    }
+
+    @media (max-width: 320px) {
+        .btn {
+            padding: 8px 16px;
+            font-size: 11px;
+        }
+
+        .title {
+            font-size: 22px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+        }
+
+        .level-btn {
+            width: 40px;
+            height: 40px;
+            font-size: 12px;
+        }
+
+        .info-item {
+            padding: 3px 6px;
+            font-size: 10px;
+        }
+
+        .control-btn {
+            padding: 5px 10px;
+            font-size: 10px;
+        }
+    }
+
+    .screen::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .screen::-webkit-scrollbar-track {
+        background: rgba(0,0,0,0.1);
+        border-radius: 3px;
+    }
+
+    .screen::-webkit-scrollbar-thumb {
+        background: rgba(102, 126, 234, 0.5);
+        border-radius: 3px;
+    }
+
+    .screen::-webkit-scrollbar-thumb:hover {
+        background: rgba(102, 126, 234, 0.7);
+    }
+</style>
 </head>
 <body>
 <div id="gameArea">
     <canvas id="myCanvas" width="800" height="800"></canvas>
+    <div id="uiLayer">
+        <div id="startScreen" class="screen active">
+            <h1 class="title">连连看</h1>
+            <p class="subtitle">经典休闲益智游戏</p>
+            <div class="btn-group">
+                <button id="resumeBtn" class="btn ui-element hidden" onclick="game.resumeFromSavedProgress()">继续游戏</button>
+                <button class="btn ui-element" onclick="game.startGame('classic')">经典模式</button>
+                <button class="btn ui-element" onclick="game.showLevelSelect()">闯关模式</button>
+                <button class="btn ui-element" onclick="game.startGame('timed')">限时模式</button>
+                <button class="btn ui-element" onclick="game.startGame('infinite')">无限模式</button>
+                <button class="btn btn-secondary ui-element" onclick="game.showDifficultySelect()">选择难度</button>
+                <button class="btn ui-element" onclick="game.showSettings()">设置</button>
+                <button class="btn ui-element" onclick="game.showHelp()">游戏帮助</button>
+            </div>
+        </div>
+
+        <div id="difficultyScreen" class="screen">
+            <h1 class="title">选择难度</h1>
+            <p class="subtitle">选择适合你的挑战</p>
+            <div class="btn-group">
+                <button class="btn ui-element" onclick="game.startGame('classic', 'easy')">简单模式 (4×4)</button>
+                <button class="btn ui-element" onclick="game.startGame('classic', 'normal')">普通模式 (6×6)</button>
+                <button class="btn ui-element" onclick="game.startGame('classic', 'hard')">困难模式 (8×8)</button>
+                <button class="btn btn-secondary ui-element" onclick="game.showStartScreen()">返回</button>
+            </div>
+        </div>
+
+        <div id="levelSelectScreen" class="screen">
+            <h1 class="title">闯关模式</h1>
+            <p class="subtitle">挑战每一关，获得最高评价</p>
+            <div id="levelGrid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 350px; margin: 15px 0;"></div>
+            <button class="btn btn-secondary ui-element" onclick="game.showStartScreen()">返回</button>
+        </div>
+
+        <div id="helpScreen" class="screen">
+            <h1 class="title">游戏帮助</h1>
+            <div>
+                <p>
+                    <strong>游戏规则：</strong><br>
+                    找到两个相同的图案，用不超过3条直线连接它们即可消除。
+                </p>
+                <p>
+                    <strong>操作方式：</strong><br>
+                    • 点击选择第一个方块<br>
+                    • 点击选择第二个方块<br>
+                    • 双击方块自动寻找匹配<br>
+                    • Ctrl+Z 撤销上一步操作
+                </p>
+                <p>
+                    <strong>游戏模式：</strong><br>
+                    • 经典模式：消除所有方块即可通关<br>
+                    • 限时模式：在规定时间内完成挑战<br>
+                    • 无限模式：不断刷新棋盘，挑战最高分
+                </p>
+            </div>
+            <button class="btn ui-element" onclick="game.showStartScreen()">返回</button>
+        </div>
+
+        <div id="settingsScreen" class="screen">
+            <h1 class="title">游戏设置</h1>
+
+            <div class="settings-section">
+                <div class="settings-title">主题选择</div>
+                <div class="theme-grid">
+                    <div class="theme-option theme-default selected" onclick="game.setTheme('default')" data-theme="default">默认</div>
+                    <div class="theme-option theme-blue" onclick="game.setTheme('blue')" data-theme="blue">蓝色</div>
+                    <div class="theme-option theme-green" onclick="game.setTheme('green')" data-theme="green">绿色</div>
+                    <div class="theme-option theme-orange" onclick="game.setTheme('orange')" data-theme="orange">橙色</div>
+                    <div class="theme-option theme-dark" onclick="game.setTheme('dark')" data-theme="dark">暗色</div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">关卡编辑器</div>
+                <button class="btn ui-element" onclick="game.showLevelEditor()" style="margin-top: 8px;">打开关卡编辑器</button>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">音效设置</div>
+                <div class="setting-row">
+                    <span class="setting-label">音效</span>
+                    <div id="soundToggle" class="toggle-switch active" onclick="game.toggleSound()"></div>
+                </div>
+                <div class="setting-row">
+                    <span class="setting-label">背景音乐</span>
+                    <div id="musicToggle" class="toggle-switch active" onclick="game.toggleMusic()"></div>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px;">
+                <button class="btn btn-secondary ui-element" onclick="game.showStartScreen()">返回</button>
+            </div>
+        </div>
+
+        <div id="levelEditorScreen" class="screen">
+            <h1 class="title">关卡编辑器</h1>
+
+            <div class="settings-section">
+                <div class="settings-title">关卡设置</div>
+                <div class="setting-row">
+                    <span class="setting-label">行数</span>
+                    <input type="number" id="editorRows" class="ui-element" value="6" min="4" max="12" step="2">
+                </div>
+                <div class="setting-row">
+                    <span class="setting-label">列数</span>
+                    <input type="number" id="editorCols" class="ui-element" value="8" min="4" max="12" step="2">
+                </div>
+                <div class="setting-row">
+                    <span class="setting-label">关卡名称</span>
+                    <input type="text" id="editorLevelName" class="ui-element" placeholder="我的自定义关卡">
+                </div>
+                <button class="btn ui-element" onclick="game.initEditorBoard()" style="margin-top: 8px;">初始化棋盘</button>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">图案选择</div>
+                <div id="patternSelector" style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px;">
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">编辑棋盘</div>
+                <div id="editorBoard" style="display: grid; gap: 3px; justify-content: center; margin: 10px auto; padding: 8px; background: rgba(255,255,255,0.5); border-radius: 8px;">
+                </div>
+            </div>
+
+            <div id="editorStatus" style="color: #666; margin: 8px 0; font-size: 12px;">当前选择: 无 | 提示: 每个图案需要成对出现</div>
+
+            <div class="btn-group" style="margin-top: 12px;">
+                <button class="btn ui-element" onclick="game.clearEditorBoard()">清空棋盘</button>
+                <button class="btn ui-element" onclick="game.randomEditorBoard()">随机填充</button>
+                <button class="btn ui-element" onclick="game.testEditorLevel()">测试关卡</button>
+                <button class="btn ui-element" onclick="game.saveEditorLevel()">保存关卡</button>
+                <button class="btn ui-element" onclick="game.loadEditorLevel()">加载关卡</button>
+                <button class="btn btn-secondary ui-element" onclick="game.showSettings()">返回设置</button>
+            </div>
+        </div>
+
+        <div id="gameUI" class="hidden">
+            <div class="game-info">
+                <div class="info-item">分数: <span id="scoreDisplay">0</span></div>
+                <div class="info-item">时间: <span id="timeDisplay">00:00</span></div>
+                <div class="info-item">剩余: <span id="remainingDisplay">16</span></div>
+            </div>
+            <div class="game-controls">
+                <button class="control-btn ui-element" onclick="game.undo()">撤销</button>
+                <button class="control-btn ui-element" onclick="game.pauseGame()">暂停</button>
+                <button class="control-btn ui-element" onclick="game.showHelp()">帮助</button>
+            </div>
+        </div>
+
+        <div id="pauseScreen" class="screen">
+            <h1 class="title">游戏暂停</h1>
+            <div class="btn-group">
+                <button class="btn ui-element" onclick="game.resumeGame()">继续游戏</button>
+                <button class="btn ui-element" onclick="game.restartGame()">重新开始</button>
+                <button class="btn btn-secondary ui-element" onclick="game.quitGame()">退出游戏</button>
+            </div>
+        </div>
+
+        <div id="resultScreen" class="screen">
+            <h1 id="resultTitle" class="result-title">游戏结束</h1>
+            <div class="result-stats">
+                <div class="stat-item">最终得分: <span id="finalScore" class="stat-value">0</span></div>
+                <div class="stat-item">用时: <span id="finalTime" class="stat-value">00:00</span></div>
+                <div class="stat-item">消除对数: <span id="pairsCleared" class="stat-value">0</span></div>
+                <div id="starDisplay" class="stat-item" style="font-size: 20px; margin-top: 8px;"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn ui-element" onclick="game.restartGame()">再玩一次</button>
+                <button class="btn ui-element" onclick="game.shareResult()">分享战绩</button>
+                <button class="btn btn-secondary ui-element" onclick="game.showStartScreen()">返回主页</button>
+            </div>
+        </div>
+    </div>
 </div>
 </body>
 </html>
-
